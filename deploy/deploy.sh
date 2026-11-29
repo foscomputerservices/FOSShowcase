@@ -22,9 +22,13 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 : "${VM_HOST:?deploy.env must set VM_HOST}"
 VM_PATH="${VM_PATH:-/opt/fosshowcase}"
 JUMP_HOST="${JUMP_HOST:-}"
-SSH_OPTS=(-o StrictHostKeyChecking=accept-new)
+# Keepalives: the image builds run for many minutes over one SSH session. Without
+# them a silently dropped connection leaves this script waiting forever after
+# the remote build has finished (seen 2026-11-29), and the stack is never restarted.
+SSH_KEEPALIVE="-o ServerAliveInterval=30 -o ServerAliveCountMax=4"
+SSH_OPTS=(-o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o ServerAliveCountMax=4)
 [ -n "$JUMP_HOST" ] && SSH_OPTS+=(-J "$JUMP_HOST")
-SSH_CMD="ssh -o StrictHostKeyChecking=accept-new${JUMP_HOST:+ -J $JUMP_HOST}"
+SSH_CMD="ssh -o StrictHostKeyChecking=accept-new $SSH_KEEPALIVE${JUMP_HOST:+ -J $JUMP_HOST}"
 
 # Cert/key filenames MUST match nginx.conf's hardcoded paths
 # (ssl_certificate foscomputerservices.com.crt / ssl_certificate_key foscomputerservices.com.key).
@@ -53,8 +57,18 @@ ssh "${SSH_OPTS[@]}" "$VM_HOST" "chmod 600 $VM_PATH/.env && chmod 600 $VM_PATH/s
 # swift-frontend processes, so the kernel OOM-killer took the build (and sshd)
 # out on 2026-11-01. Sequential builds fit; the swap of running containers is
 # still a single `up -d` at the end.
-echo "==> Building images (sequentially: server, client, nginx)"
-ssh "${SSH_OPTS[@]}" "$VM_HOST" "cd '$VM_PATH' && docker compose build server && docker compose build client && docker compose build nginx"
+#
+# Every deploy must pick up current OS security patches inside the images:
+#   --pull       fetches the newest base images (ubuntu:noble, nginx, swift)
+#                instead of reusing whatever the VM pulled last time.
+#   PATCH_DATE   is declared just above the `apt-get dist-upgrade` step of each
+#                run image. Docker reuses a cached step until its inputs change,
+#                so passing today's date reruns the patch step once a day while
+#                leaving the slow Swift compile stage cached.
+PATCH_DATE="$(date -u +%Y-%m-%d)"
+BUILD="docker compose build --pull --build-arg PATCH_DATE=$PATCH_DATE"
+echo "==> Building images (sequentially: server, client, nginx; patch date $PATCH_DATE)"
+ssh "${SSH_OPTS[@]}" "$VM_HOST" "cd '$VM_PATH' && $BUILD server && $BUILD client && $BUILD nginx"
 
 echo "==> Starting stack"
 ssh "${SSH_OPTS[@]}" "$VM_HOST" "cd '$VM_PATH' && docker compose up -d"

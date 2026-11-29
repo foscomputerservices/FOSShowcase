@@ -3,6 +3,22 @@
 # Use the official Nginx image with version 1.30.7 as a base
 FROM nginx:1.30.7
 
+# The upstream image is a snapshot from the day it was published; its OS
+# packages (OpenSSL, libc, zlib, ...) fall behind after that. Apply current
+# security patches at build time.
+#
+# deploy.sh passes today's date. A new value invalidates Docker's cache for the
+# step below, so patches are re-applied on each day's first deploy.
+#
+# nginx itself is held so its version stays the one named on the FROM line.
+ARG PATCH_DATE=unset
+RUN export DEBIAN_FRONTEND=noninteractive DEBCONF_NONINTERACTIVE_SEEN=true \
+    && echo "OS patch level as of: $PATCH_DATE" \
+    && apt-mark hold nginx \
+    && apt-get -q update \
+    && apt-get -q dist-upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
+
 # Copy the custom Nginx configuration file into the container
 COPY nginx.conf /etc/nginx/nginx.conf
 
