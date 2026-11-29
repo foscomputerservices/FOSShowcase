@@ -22,9 +22,13 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 : "${VM_HOST:?deploy.env must set VM_HOST}"
 VM_PATH="${VM_PATH:-/opt/fosshowcase}"
 JUMP_HOST="${JUMP_HOST:-}"
-SSH_OPTS=(-o StrictHostKeyChecking=accept-new)
+# Keepalives: the image builds run for many minutes over one SSH session. Without
+# them a silently dropped connection leaves this script waiting forever after
+# the remote build has finished (seen 2026-11-29), and the stack is never restarted.
+SSH_KEEPALIVE="-o ServerAliveInterval=30 -o ServerAliveCountMax=4"
+SSH_OPTS=(-o StrictHostKeyChecking=accept-new -o ServerAliveInterval=30 -o ServerAliveCountMax=4)
 [ -n "$JUMP_HOST" ] && SSH_OPTS+=(-J "$JUMP_HOST")
-SSH_CMD="ssh -o StrictHostKeyChecking=accept-new${JUMP_HOST:+ -J $JUMP_HOST}"
+SSH_CMD="ssh -o StrictHostKeyChecking=accept-new $SSH_KEEPALIVE${JUMP_HOST:+ -J $JUMP_HOST}"
 
 # Cert/key filenames MUST match nginx.conf's hardcoded paths
 # (ssl_certificate foscomputerservices.com.crt / ssl_certificate_key foscomputerservices.com.key).
