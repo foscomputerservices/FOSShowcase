@@ -48,6 +48,7 @@ jobs:
         # are pinned together, as in FOSUtilities' CI, so neither moves on its
         # own. Raise both when a newer image ships.
         xcode_version: ["26.6"]
+      fail-fast: false
 
     steps:
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
@@ -62,9 +63,17 @@ jobs:
         
       - name: Run ${{ matrix.ios_platform }} Tests
         # pipefail: without it xcpretty's exit status hides a failed build.
+        # xcpretty also drops the reason for failures that happen before
+        # compilation (package resolution, dependency graph), so keep the raw
+        # log and print its errors when the build fails.
         run: |
           set -o pipefail
-          xcrun xcodebuild -project FOSShowcase.xcodeproj -scheme FOSShowcase -IDEClonedSourcePackagesDirPathOverride="$PWD/.dependencies" -derivedDataPath "$PWD/.derivedData" -destination "generic/platform=${{ matrix.ios_platform }}" CODE_SIGNING_ALLOWED=NO build | xcpretty
+          if ! xcrun xcodebuild -project FOSShowcase.xcodeproj -scheme FOSShowcase -IDEClonedSourcePackagesDirPathOverride="$PWD/.dependencies" -derivedDataPath "$PWD/.derivedData" -destination "generic/platform=${{ matrix.ios_platform }}" CODE_SIGNING_ALLOWED=NO build 2>&1 | tee xcodebuild-raw.log | xcpretty; then
+            echo "::group::Raw xcodebuild errors"
+            grep -E "error:|fatal:|Could not resolve|is using Swift tools version" xcodebuild-raw.log | sort -u | head -60 || tail -60 xcodebuild-raw.log
+            echo "::endgroup::"
+            exit 1
+          fi
 
   #####################################
   # swift 5.8 has removed generate-xcodeproj, so we'll need to find a different
