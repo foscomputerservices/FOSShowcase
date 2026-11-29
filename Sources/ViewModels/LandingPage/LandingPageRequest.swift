@@ -18,15 +18,20 @@ import FOSFoundation
 import FOSMVVM
 import Foundation
 
+/// Request to fetch the ``LandingPageViewModel``
 public final class LandingPageRequest: ViewModelRequest, @unchecked Sendable {
     public typealias Query = EmptyQuery
-    public typealias Fragment = EmptyFragment
-    public typealias RequestBody = EmptyBody
     public typealias ResponseError = EmptyError
 
     public var responseBody: LandingPageViewModel?
 
-    public init(query: FOSMVVM.EmptyQuery? = nil, fragment: FOSMVVM.EmptyFragment? = nil, requestBody: FOSMVVM.EmptyBody? = nil, responseBody: LandingPageViewModel? = nil) {
+    public init(
+        query: EmptyQuery? = nil,
+        sort: EmptySort? = nil,
+        fragment: EmptyFragment? = nil,
+        requestBody: EmptyBody? = nil,
+        responseBody: LandingPageViewModel? = nil
+    ) {
         self.responseBody = responseBody
     }
 }

@@ -21,14 +21,13 @@ import Foundation
 import Vapor
 import ViewModels
 
-extension LandingPageViewModel: VaporViewModelFactory {
-    public typealias VMRequest = LandingPageRequest
-
-    public static func model(context: VaporModelFactoryContext<VMRequest>) async throws -> Self {
+/// Factory that produces the ``LandingPageViewModel`` on the server.
+///
+/// The landing page carries no loaded records: every value it shows is
+/// localized text resolved when the response is encoded.
+extension LandingPageViewModel: VaporResponseBodyFactory {
+    public static func body<R: ServerRequest>(context: ProjectionContext<R, Void>) throws -> Self
+        where R.ResponseBody == Self {
         .init()
-    }
-
-    public func encodeResponse(for request: Vapor.Request) async throws -> Vapor.Response {
-        try buildResponse(request)
     }
 }

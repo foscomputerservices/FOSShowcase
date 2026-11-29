@@ -25,8 +25,8 @@ func routes(_ app: Application) throws {
         "It works!"
     }
 
-    let unauthGroup = app.routes
-    try unauthGroup.register(viewModel: LandingPageViewModel.self)
+    // Public: no credential middleware guards the landing page.
+    try app.register(request: LandingPageRequest.self, app: app)
 
     try app.register(collection: WebhookController())
 }

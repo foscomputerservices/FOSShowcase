@@ -26,7 +26,7 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-docc-plugin", from: "1.3.0"),
 
         // FOS frameworks
-        .package(url: "https://github.com/foscomputerservices/FOSUtilities.git", branch: "main"),
+        .package(url: "https://github.com/foscomputerservices/FOSUtilities.git", .upToNextMinor(from: "0.22.0")),
         // .package(path: "../FOSUtilities"),
 
         // Third 🥳 frameworks
