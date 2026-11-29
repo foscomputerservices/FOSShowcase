@@ -149,7 +149,7 @@ SwiftLint runs automatically via `SwiftLintBuildToolPlugin` on macOS builds. Not
 ## Project Configuration
 
 - **Minimum macOS**: 14.0 (see `Package.swift:7`)
-- **Swift Version**: 6.4.2, with Xcode 27.2 (see the matrices in `.github/workflows/ci.yml` and the `FROM swift:` line in `Dockerfile-server` and `Dockerfile-client`)
+- **Swift Version**: 6.4.2, with Xcode 27.2 locally; the CI Xcode job uses 26.6 on `macos-26`, the newest hosted image (see the matrices in `.github/workflows/ci.yml` and the `FROM swift:` line in `Dockerfile-server` and `Dockerfile-client`)
 - **Swift Tools Version**: 6.2 (see `Package.swift:1`)
 - **FOSUtilities**: pinned to a release, `.upToNextMinor(from: "0.22.0")`, in both `Package.swift` and the Xcode project
 - **Platforms**: iOS, iPadOS, macOS, watchOS, tvOS, visionOS (Xcode project), macOS/Linux (SPM)

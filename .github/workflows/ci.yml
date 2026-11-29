@@ -36,14 +36,18 @@ jobs:
   # Ensure that compilation succeeds on iOS-based platforms
   run_ios_build_tests:
     name: Test ${{ matrix.ios_platform }} on Xcode v${{ matrix.xcode_version }}
-    runs-on: macos-latest
+    runs-on: macos-26
     strategy:
       matrix:
         # The platforms the FOSShowcase scheme builds for. watchOS is not here:
         # the "FOSWatchShowcase Watch App" target links no package products and
         # does not build. tvOS is not a destination of the FOSShowcase scheme.
         ios_platform: ["iOS", "macOS"] # , "visionOS"]
-        xcode_version: ["27.2"]
+        # 26.6 is the newest Xcode on GitHub's hosted runners (the macos-26
+        # image); there is no 27.x image yet. The runner and the Xcode version
+        # are pinned together, as in FOSUtilities' CI, so neither moves on its
+        # own. Raise both when a newer image ships.
+        xcode_version: ["26.6"]
 
     steps:
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
