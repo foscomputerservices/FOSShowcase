@@ -53,8 +53,18 @@ ssh "${SSH_OPTS[@]}" "$VM_HOST" "chmod 600 $VM_PATH/.env && chmod 600 $VM_PATH/s
 # swift-frontend processes, so the kernel OOM-killer took the build (and sshd)
 # out on 2026-11-01. Sequential builds fit; the swap of running containers is
 # still a single `up -d` at the end.
-echo "==> Building images (sequentially: server, client, nginx)"
-ssh "${SSH_OPTS[@]}" "$VM_HOST" "cd '$VM_PATH' && docker compose build server && docker compose build client && docker compose build nginx"
+#
+# Every deploy must pick up current OS security patches inside the images:
+#   --pull       fetches the newest base images (ubuntu:noble, nginx, swift)
+#                instead of reusing whatever the VM pulled last time.
+#   PATCH_DATE   is declared just above the `apt-get dist-upgrade` step of each
+#                run image. Docker reuses a cached step until its inputs change,
+#                so passing today's date reruns the patch step once a day while
+#                leaving the slow Swift compile stage cached.
+PATCH_DATE="$(date -u +%Y-%m-%d)"
+BUILD="docker compose build --pull --build-arg PATCH_DATE=$PATCH_DATE"
+echo "==> Building images (sequentially: server, client, nginx; patch date $PATCH_DATE)"
+ssh "${SSH_OPTS[@]}" "$VM_HOST" "cd '$VM_PATH' && $BUILD server && $BUILD client && $BUILD nginx"
 
 echo "==> Starting stack"
 ssh "${SSH_OPTS[@]}" "$VM_HOST" "cd '$VM_PATH' && docker compose up -d"
