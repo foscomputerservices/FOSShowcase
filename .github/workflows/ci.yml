@@ -10,11 +10,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        # Ubuntu is pinned: ubuntu-latest moved to 26.04, whose libxml2 has a
-        # new soname, and the Swift 6.2.3 toolchain (built for 24.04) needs
-        # libxml2.so.2. Unpin once a Swift toolchain for 26.04 is in use.
+        # Ubuntu is pinned to 24.04 to match the deployed build image
+        # (swift:6.4.2-noble). ubuntu-latest is 26.04, whose libxml2 has a new
+        # soname; a toolchain built for 24.04 needs libxml2.so.2.
         os: [macos-latest, ubuntu-24.04] #, windows-latest]
-        swift: ["6.2.3"]
+        swift: ["6.4.2"]
       fail-fast: false
     steps:
       - uses: SwiftyLab/setup-swift@d60245579ea3836a3f2fa65ebbe1e8891d577c76 # v1.14.2
@@ -39,8 +39,11 @@ jobs:
     runs-on: macos-latest
     strategy:
       matrix:
-        ios_platform: ["ios", "watchos", "tvos"] # , "visionos"]
-        xcode_version: ["26.2"]
+        # The platforms the FOSShowcase scheme builds for. watchOS is not here:
+        # the "FOSWatchShowcase Watch App" target links no package products and
+        # does not build. tvOS is not a destination of the FOSShowcase scheme.
+        ios_platform: ["iOS", "macOS"] # , "visionOS"]
+        xcode_version: ["27.2"]
 
     steps:
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
@@ -54,7 +57,10 @@ jobs:
           gem install xcpretty --silent --quiet --no-document
         
       - name: Run ${{ matrix.ios_platform }} Tests
-        run: xcrun xcodebuild -IDEClonedSourcePackagesDirPathOverride="$PWD/.dependencies" -derivedDataPath "$PWD/.derivedData" build -scheme FOSUtilities-Package -destination "generic/platform=${{ matrix.ios_platform }}" | xcpretty
+        # pipefail: without it xcpretty's exit status hides a failed build.
+        run: |
+          set -o pipefail
+          xcrun xcodebuild -project FOSShowcase.xcodeproj -scheme FOSShowcase -IDEClonedSourcePackagesDirPathOverride="$PWD/.dependencies" -derivedDataPath "$PWD/.derivedData" -destination "generic/platform=${{ matrix.ios_platform }}" CODE_SIGNING_ALLOWED=NO build | xcpretty
 
   #####################################
   # swift 5.8 has removed generate-xcodeproj, so we'll need to find a different
