@@ -57,7 +57,7 @@ ssh "${SSH_OPTS[@]}" "$VM_HOST" "chmod 600 $VM_PATH/.env && chmod 600 $VM_PATH/s
 #   1. build     the images, one at a time, freeing disk first when it is low
 #   2. smoke     start the new server + client beside the live ones and check
 #                that the page renders; a failure stops here, site untouched
-#   3. switch    `docker compose up -d`
+#   3. switch    `docker compose up -d`, reload nginx, check the live site
 #
 # Build the images ONE AT A TIME. The VM is small (2 vCPUs / 4 GB); `up --build`
 # compiles both Swift apps in parallel and each release build spawns ~1.6 GB
@@ -94,7 +94,9 @@ MIN_FREE_GB="${MIN_FREE_GB:-10}"
 SMOKE_PATH="${SMOKE_PATH:-/}"   # page requested from the new client; override only to test the failure path
 
 # shellcheck disable=SC2029  # the arguments are meant to expand on this side
-ssh "${SSH_OPTS[@]}" "$VM_HOST" "bash -s -- $(printf '%q ' "$VM_PATH" "$PATCH_DATE" "$MIN_FREE_GB" "$SMOKE_PATH")" <<'REMOTE'
+REMOTE_LOG="$(mktemp)"
+trap 'rm -f "$REMOTE_LOG"' EXIT
+ssh "${SSH_OPTS[@]}" "$VM_HOST" "bash -s -- $(printf '%q ' "$VM_PATH" "$PATCH_DATE" "$MIN_FREE_GB" "$SMOKE_PATH")" <<'REMOTE' | tee "$REMOTE_LOG"
 set -euo pipefail
 VM_PATH="$1"; PATCH_DATE="$2"; MIN_FREE_GB="$3"; SMOKE_PATH="$4"
 cd "$VM_PATH"
@@ -182,8 +184,43 @@ trap - EXIT
 
 echo "==> Starting stack"
 docker compose up -d
+
+# nginx resolves the names `client` and `server` once, when it loads its
+# configuration. `up -d` recreates those two containers, and they can come back
+# with each other's addresses; nginx is only recreated when its own image
+# changed. On 2026-11-30 a deploy replaced both apps, left nginx running, and
+# the site answered 502 until nginx was reloaded. A reload re-resolves the
+# names without dropping connections, so do it on every deploy.
+echo "==> Reloading nginx and checking the live site"
+live_code=""
+for _ in $(seq 1 30); do
+    # </dev/null: this script itself arrives on stdin (`bash -s`). `exec` reads
+    # stdin, and without the redirect it swallows the rest of the script, which
+    # then ends here silently with exit 0.
+    docker compose exec -T nginx nginx -s reload </dev/null >/dev/null 2>&1 || true
+    sleep 2
+    live_code="$(curl -sk -m 5 -o /dev/null -w '%{http_code}' \
+        --resolve foscomputerservices.com:443:127.0.0.1 "https://foscomputerservices.com$SMOKE_PATH" || true)"
+    [ "$live_code" = 200 ] && break
+done
+if [ "$live_code" != 200 ]; then
+    echo "!!  The live site answered '${live_code:-nothing}' through nginx after the switch."
+    echo "!!  THE SITE MAY BE DOWN. nginx's recent errors:"
+    docker compose logs --tail 20 nginx 2>&1 | sed 's/^/    /' || true
+    exit 1
+fi
+echo "    live site answers 200 through nginx"
 docker image prune -f >/dev/null
 
 echo "==> Container status ($(free_gb) GB free)"
 docker compose ps
+echo "==> Deploy complete"
 REMOTE
+
+# "Deploy complete" is the last line the remote script prints. If it is missing
+# the script was cut short without an error (seen 2026-11-30, when a command
+# swallowed the rest of the script from stdin). Treat that as a failed deploy.
+if ! grep -q '^==> Deploy complete$' "$REMOTE_LOG"; then
+    echo "!!  The remote script did not reach its end. Check the site and the containers."
+    exit 1
+fi

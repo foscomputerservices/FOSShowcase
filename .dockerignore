@@ -1,6 +1,40 @@
+# Everything listed here is left out of the Docker build context.
+#
+# The Swift Dockerfiles do `COPY . .` just before the compile step, and Docker
+# reruns a step whenever anything it copied has changed. So any file that
+# reaches the context and changes between deploys forces a full recompile
+# (about 8 minutes per app). Keep out everything the builds do not read.
+
+# Build output and tooling
 .build/
+.build 2/
 .swiftpm/
 .github/
 .vscode/
-.build 2/
 .git/
+.claude/
+**/.DS_Store
+
+# Written on the server while the site runs. The nginx logs change on every
+# request, so with them in the context the compile step could never be reused.
+logs/
+
+# Secrets. The containers get these as mounts and environment, never from an image.
+.env
+ssl/
+ssl.zip
+
+# Deploy and container plumbing: changing how the site is deployed is not a
+# reason to recompile it.
+deploy/
+docker-compose.yml
+docker-env.sh
+start-servers.sh
+Dockerfile-client
+Dockerfile-server
+.dockerignore
+
+# Not read by the server or web app builds
+FOSShowcase.xcodeproj/
+ci_scripts/
+*.md
