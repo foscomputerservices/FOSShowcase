@@ -43,8 +43,12 @@ RUN cp "$(swift build --package-path /build -c release --show-bin-path)/VaporWeb
 # Copy static swift backtracer binary to staging area
 RUN cp "/usr/libexec/swift/linux/swift-backtrace-static" ./
 
-# Copy resources bundled by SPM to staging area
-RUN find -L "$(swift build --package-path /build -c release --show-bin-path)/" -regex '.*\.resources$' -exec cp -Ra {} ./ \;
+# Copy resources bundled by SPM to staging area.
+# The bundle directory is named `<Package>_<Target>.resources` up to Swift 6.2
+# and `<Package>_<Target>.bundle` from Swift 6.4 on Linux; the binary looks for
+# it beside itself and aborts at startup if it is missing. Copy either form.
+RUN find -L "$(swift build --package-path /build -c release --show-bin-path)/" -maxdepth 1 -type d \( -name '*.resources' -o -name '*.bundle' \) -exec cp -Ra {} ./ \; \
+    && { ls -d ./*.resources ./*.bundle 2>/dev/null | grep -q . || { echo "No SPM resource bundles were copied"; exit 1; }; }
 
 # Copy any resources from the public directory and views directory if the directories exist
 # Ensure that by default, neither the directory nor any of its contents are writable.
