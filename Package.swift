@@ -114,7 +114,13 @@ let package = Package(
             name: "WebServerTests",
             dependencies: [
                 .target(name: "WebServer"),
-                .product(name: "Vapor", package: "Vapor"),
+                .target(name: "ViewModels"),
+                .product(name: "Vapor", package: "vapor"),
+                .product(name: "VaporTesting", package: "vapor"),
+                .product(name: "Fluent", package: "fluent"),
+                .product(name: "FOSFoundation", package: "FOSUtilities"),
+                .product(name: "FOSMVVM", package: "FOSUtilities"),
+                .product(name: "FOSTestingVapor", package: "FOSUtilities")
             ],
             swiftSettings: swiftSettings
         )

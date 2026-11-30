@@ -22,6 +22,16 @@ struct WebhookController: RouteCollection {
         "larsson_line", "gann_swing", "fifty_pct", "overbalance", "ma_crossover"
     ]
 
+    /// The secret a sender must present; `nil` rejects every alert.
+    ///
+    /// Read once, when the controller is created, so that a test can supply
+    /// its own value without touching the process environment.
+    private let expectedSecret: String?
+
+    init(expectedSecret: String? = Environment.get("WEBHOOK_SECRET")) {
+        self.expectedSecret = expectedSecret
+    }
+
     func boot(routes: RoutesBuilder) throws {
         let webhooks = routes.grouped("webhooks")
         webhooks.post("tradingview", use: receiveTradingViewAlert)
@@ -111,8 +121,7 @@ struct WebhookController: RouteCollection {
         let payload = try decodePayload(from: bodyString)
 
         // Validate webhook secret
-        guard let expectedSecret = Environment.get("WEBHOOK_SECRET"),
-              payload.secret == expectedSecret else {
+        guard let expectedSecret, payload.secret == expectedSecret else {
             return Response(status: .unauthorized)
         }
 
