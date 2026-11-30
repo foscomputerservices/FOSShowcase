@@ -10,7 +10,6 @@
 		6308ECD22C8BCABF00C3463D /* FOSFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 6308ECD12C8BCABF00C3463D /* FOSFoundation */; };
 		6308ECD42C8BCABF00C3463D /* FOSMVVM in Frameworks */ = {isa = PBXBuildFile; productRef = 6308ECD32C8BCABF00C3463D /* FOSMVVM */; };
 		6308ECD62C8BCABF00C3463D /* FOSTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 6308ECD52C8BCABF00C3463D /* FOSTesting */; };
-		6308ECD92C8BCB1500C3463D /* Testing in Frameworks */ = {isa = PBXBuildFile; productRef = 6308ECD82C8BCB1500C3463D /* Testing */; };
 		631A43742C9234B8005692FF /* FOSFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 631A43732C9234B8005692FF /* FOSFoundation */; };
 		631A43762C9234B8005692FF /* FOSMVVM in Frameworks */ = {isa = PBXBuildFile; productRef = 631A43752C9234B8005692FF /* FOSMVVM */; };
 		631A43782C9234B8005692FF /* FOSTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 631A43772C9234B8005692FF /* FOSTesting */; };
@@ -201,7 +200,6 @@
 				6308ECD62C8BCABF00C3463D /* FOSTesting in Frameworks */,
 				639D68B32C92A513003C0601 /* FOSTesting in Frameworks */,
 				631A43782C9234B8005692FF /* FOSTesting in Frameworks */,
-				6308ECD92C8BCB1500C3463D /* Testing in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -332,7 +330,6 @@
 			name = FOSShowcaseTests;
 			packageProductDependencies = (
 				6308ECD52C8BCABF00C3463D /* FOSTesting */,
-				6308ECD82C8BCB1500C3463D /* Testing */,
 				632162AF2C8F3F6F002B991F /* FOSTesting */,
 				631A43772C9234B8005692FF /* FOSTesting */,
 				639D68B22C92A513003C0601 /* FOSTesting */,
@@ -494,7 +491,6 @@
 			mainGroup = 630FAAD72C8B76D30046A1FF;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				6308ECD72C8BCB1500C3463D /* XCRemoteSwiftPackageReference "swift-testing" */,
 				634A5EED2D28CABB00E91622 /* XCRemoteSwiftPackageReference "FOSUtilities" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -1173,20 +1169,12 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
-		6308ECD72C8BCB1500C3463D /* XCRemoteSwiftPackageReference "swift-testing" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/swiftlang/swift-testing.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 0.12.0;
-			};
-		};
 		634A5EED2D28CABB00E91622 /* XCRemoteSwiftPackageReference "FOSUtilities" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/foscomputerservices/FOSUtilities.git";
 			requirement = {
-				branch = main;
-				kind = branch;
+				kind = upToNextMinorVersion;
+				minimumVersion = 0.22.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
@@ -1203,11 +1191,6 @@
 		6308ECD52C8BCABF00C3463D /* FOSTesting */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = FOSTesting;
-		};
-		6308ECD82C8BCB1500C3463D /* Testing */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 6308ECD72C8BCB1500C3463D /* XCRemoteSwiftPackageReference "swift-testing" */;
-			productName = Testing;
 		};
 		631A43732C9234B8005692FF /* FOSFoundation */ = {
 			isa = XCSwiftPackageProductDependency;

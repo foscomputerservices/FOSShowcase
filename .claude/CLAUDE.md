@@ -48,7 +48,7 @@ The codebase is organized as a Swift Package with multiple executable and librar
 
 - **MVVM with FOSUtilities**: ViewModels are marked with `@ViewModel` macro and implement protocols like `RequestableViewModel`
 - **Localization**: Uses YAML files in `Sources/Resources/` with `@LocalizedString` property wrapper
-- **API Registration**: ViewModels auto-register as REST endpoints via `register(viewModel:)` in Vapor
+- **API Registration**: each request registers as a REST endpoint via `register(request:app:)` in Vapor; the path derives from the request type
 - **Shared Resources**: `Sources/Resources/` contains localization and shared assets
 - **Version Management**: `SystemVersion` enum manages app versioning
 
@@ -77,12 +77,12 @@ swift build --target IgniteWebApp
 
 ```bash
 # Build iOS/watchOS/tvOS targets (requires Xcode)
-xcodebuild -scheme FOSUtilities-Package -destination "generic/platform=ios" build
-xcodebuild -scheme FOSUtilities-Package -destination "generic/platform=watchos" build
-xcodebuild -scheme FOSUtilities-Package -destination "generic/platform=tvos" build
+xcodebuild -project FOSShowcase.xcodeproj -scheme FOSShowcase -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project FOSShowcase.xcodeproj -scheme FOSShowcase -destination "generic/platform=macOS" CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project FOSShowcase.xcodeproj -scheme FOSShowcase -destination "generic/platform=visionOS" CODE_SIGNING_ALLOWED=NO build
 
 # With xcpretty for cleaner output
-xcodebuild -scheme FOSUtilities-Package -destination "generic/platform=ios" build | xcpretty
+set -o pipefail; xcodebuild -project FOSShowcase.xcodeproj -scheme FOSShowcase -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO build | xcpretty
 ```
 
 ### Running Applications
@@ -149,8 +149,9 @@ SwiftLint runs automatically via `SwiftLintBuildToolPlugin` on macOS builds. Not
 ## Project Configuration
 
 - **Minimum macOS**: 14.0 (see `Package.swift:7`)
-- **Swift Version**: 6.0.3 (see `.github/workflows/ci.yml:14`)
-- **Swift Tools Version**: 6.1 (see `Package.swift:1`)
+- **Swift Version**: 6.4.2, with Xcode 27.2 locally; the CI Xcode job uses 26.6 on `macos-26`, the newest hosted image (see the matrices in `.github/workflows/ci.yml` and the `FROM swift:` line in `Dockerfile-server` and `Dockerfile-client`)
+- **Swift Tools Version**: 6.2 (see `Package.swift:1`)
+- **FOSUtilities**: pinned to a release, `.upToNextMinor(from: "0.22.0")`, in both `Package.swift` and the Xcode project
 - **Platforms**: iOS, iPadOS, macOS, watchOS, tvOS, visionOS (Xcode project), macOS/Linux (SPM)
 
 ## Important Notes
