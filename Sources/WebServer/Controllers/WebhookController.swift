@@ -120,8 +120,10 @@ struct WebhookController: RouteCollection {
         let bodyString = String(buffer: buffer)
         let payload = try decodePayload(from: bodyString)
 
-        // Validate webhook secret
-        guard let expectedSecret, payload.secret == expectedSecret else {
+        // Validate webhook secret. Compared without an early exit, so the
+        // response time does not reveal how much of a guess was correct.
+        guard let expectedSecret,
+              Array(payload.secret.utf8).secureCompare(to: Array(expectedSecret.utf8)) else {
             return Response(status: .unauthorized)
         }
 
